@@ -109,7 +109,7 @@ export default async function SettingsPage() {
                 aria-hidden="true"
                 className="size-4 text-sage-ink"
               />
-              Settings are owner-only
+              Household settings are owner-only
             </CardTitle>
             <CardDescription>
               You are linked to{" "}

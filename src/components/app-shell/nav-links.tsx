@@ -20,12 +20,13 @@ const SUMMARIES = { href: "/summaries", label: "Summaries", icon: FileClock }
 const SETTINGS = { href: "/settings", label: "Settings", icon: Settings }
 
 /**
- * A patient has no cabinet to manage; the only settings they own are their
- * display name and deleting the account, which is why Settings is in their nav.
+ * Settings is in every role's nav because every role owns its account there
+ * (display name, delete account). Household controls on that page stay
+ * owner-only; a caregiver and a patient simply see fewer cards.
  */
 const LINKS_BY_ROLE = {
   owner: [TODAY, MEDICINES, HISTORY, SUMMARIES, SETTINGS],
-  caregiver: [TODAY, MEDICINES, HISTORY, SUMMARIES],
+  caregiver: [TODAY, MEDICINES, HISTORY, SUMMARIES, SETTINGS],
   patient: [TODAY, HISTORY, SETTINGS],
 } as const
 
