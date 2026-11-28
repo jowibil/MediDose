@@ -28,6 +28,7 @@ import {
   ArchivedMedicineList,
   ArchivedPatientList,
   CaregiverRemoveButton,
+  DeleteAccountCard,
   HouseholdNameForm,
   InviteCodeCard,
   PatientAdminList,
@@ -48,9 +49,46 @@ function formatJoined(iso: string): string {
 export default async function SettingsPage() {
   const context = await getSessionContext()
   if (!context) redirect("/login")
-  // Settings is an owner surface. A patient account is redirected server-side
-  // rather than shown an empty shell it has no actions for.
-  if (context.role === "patient") redirect("/dashboard")
+
+  // A patient account has no household controls, but it owns its sign-in, so
+  // its settings are the display name and deleting the account. Household
+  // settings below stay owner-only.
+  if (context.role === "patient") {
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader
+          title="Settings"
+          description={`${context.displayName} · signed in as patient`}
+          meta={<RoleBadge role="patient" />}
+        />
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Your account</CardTitle>
+            <CardDescription>
+              Your display name appears on the doses you log.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ProfileNameForm displayName={context.displayName} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Delete account</CardTitle>
+            <CardDescription>
+              Removes your sign-in only. Your patient record and dose history
+              stay with the household, and the owner can link a new account.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <DeleteAccountCard role="patient" />
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
 
   const householdId = ownerHouseholdId(context)
 
@@ -126,6 +164,19 @@ export default async function SettingsPage() {
           </CardHeader>
           <CardContent>
             <ProfileNameForm displayName={context.displayName} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Delete account</CardTitle>
+            <CardDescription>
+              Removes your sign-in and leaves every household you help with its
+              records intact.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <DeleteAccountCard role="caregiver" />
           </CardContent>
         </Card>
       </div>
@@ -329,6 +380,25 @@ export default async function SettingsPage() {
         </CardHeader>
         <CardContent>
           <ProfileNameForm displayName={context.displayName} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Delete account</CardTitle>
+          <CardDescription>
+            Deletes your sign-in and your household, including every patient,
+            medicine, dose log, stock movement, frozen week, and summary in it.
+            Caregivers and linked patient accounts lose access too.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <DeleteAccountCard
+            role="owner"
+            householdName={household?.householdName ?? "this household"}
+            caregivers={caregivers.length}
+            patients={patients.length}
+          />
         </CardContent>
       </Card>
 

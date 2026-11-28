@@ -65,6 +65,7 @@ TypeScript)** with **Supabase** (Postgres, Auth, Row Level Security).
 | Bilingual assistant | Whole household | Its patients | Own record + app guidance |
 | View / regenerate the invite code, rename household, remove caregivers | Yes | No | No |
 | Join another household | No (fixed role) | Yes, many | No — bound to one patient record |
+| Delete own account (Settings) | Yes — takes the household with it | Yes — leaves the household | Yes — unlinks the record, which keeps its history |
 | Issue / redeem a patient link code | Issues it | — | Redeems it, once |
 
 A dose action lives in exactly one place per role: an owner and a caregiver
@@ -244,6 +245,7 @@ week.
   never an email address or account id. The assistant panel says so.
 - Invite and patient link codes return one generic error and are throttled per
   user.
+- Account deletion goes through `delete_own_account()`, a `security definer` RPC that deletes only the caller's `auth.users` row (the profile, memberships, assistant quota and join attempts go with it). An owner's household is deleted with them, including every other member's access and history, because there is no ownership transfer; a caregiver leaves and the household keeps its records, and a patient account unlinks while the record keeps its history. An owner must type the household name to confirm, and the dialog states how many caregivers and patients lose access. No service-role key is involved.
 - The service-role key is used only by `scripts/seed.ts` and Playwright setup.
 
 ## Legacy data

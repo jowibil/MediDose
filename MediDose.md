@@ -23,16 +23,19 @@ Older adults and family caregivers in Panabo City who manage multiple medication
    * Does not log doses: the dashboard shows today's *Pending*, *Taken*, or *Skipped* status with no controls, and the owner's dose action is correcting a logged dose — undoing it back to *Pending*, or switching *Taken* ↔ *Skipped* (or the skip reason) — from History.
    * Shares the household with Caregivers through a unique **6-character Household Invite Code**, and links a Patient account with a **6-character patient link code** issued per patient record (single use, throttled, visible only to the owner).
    * Reviews AI-generated weekly adherence summaries and manages expired medicine disposal.
+   * Can delete their own account from Settings; the household (patients, medicines, history, summaries) is deleted with it and caregivers lose access, since there is no ownership transfer.
 2. **Caregiver:**
    * Links their account to one or more Medicine Owners using the **6-character Household Invite Code**.
    * Switches between linked patients from the top navigation bar.
    * Reads today's dose status on the dashboard — *Pending*, *Taken*, or *Skipped*, with no buttons — and logs a pending dose, undoes a mistaken one back to pending, corrects *Taken* ↔ *Skipped*, or changes a skip reason from the **History** page.
    * Restocks supplies, reviews weekly summaries, and prints or copies the pharmacy restock checklist.
+   * Can delete their own account from Settings; the households they help keep their records.
 3. **Patient (Older Adult / Household Dependent):**
    * Redeems the owner's **patient link code** at `/join`, which binds the account to exactly one patient record — the household invite code does not grant patient access.
    * Views only their own daily intake checklist, history, and waking-hours schedule.
    * Logs their own pending doses (**Taken**, or **Skipped** with a reason) from the dashboard, which is the only surface that writes for this role; History is a read-only record, and correcting a logged dose is a caregiver's job. The bilingual AI assistant is available too.
    * Enforced by RLS, column grants, and the `log_dose` RPC — not by hiding buttons.
+   * Can delete their own account from Settings; the sign-in is removed but the patient record and its dose history stay with the household, and the owner can link a new account with a fresh code.
 
 ---
 

@@ -36,6 +36,7 @@ import {
   renameHouseholdAction,
   updateProfileAction,
 } from "@/lib/actions/household"
+import { deleteAccountAction } from "@/lib/actions/auth"
 import type { ActionResult } from "@/lib/action-result"
 
 export function HouseholdNameForm({
@@ -143,6 +144,86 @@ export function ProfileNameForm({ displayName }: { displayName: string }) {
         </p>
       ) : null}
     </form>
+  )
+}
+
+type DeleteAccountCardProps =
+  | { role: "caregiver" }
+  | { role: "patient" }
+  | {
+      role: "owner"
+      householdName: string
+      caregivers: number
+      patients: number
+    }
+
+function countLabel(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`
+}
+
+/**
+ * Irreversible: the account row is deleted, so the sign-in is gone. An owner's
+ * household goes with it, taking other people's access and history — hence the
+ * household name, not a generic word, is what must be typed.
+ */
+export function DeleteAccountCard(props: DeleteAccountCardProps) {
+  const owner = props.role === "owner"
+
+  return (
+    <ConfirmDialog
+      trigger={
+        <Button variant="destructive" size="sm">
+          Delete my account
+        </Button>
+      }
+      title={
+        owner
+          ? `Delete ${props.householdName} and your account?`
+          : "Delete your MediDose account?"
+      }
+      description={
+        props.role === "owner" ? (
+          <>
+            This deletes your sign-in and profile, and the household{" "}
+            <span className="font-medium text-foreground">
+              {props.householdName}
+            </span>{" "}
+            with every medicine, dose log, stock movement, frozen week, and
+            summary in it. It removes access for{" "}
+            <span className="font-medium text-foreground">
+              {countLabel(props.caregivers, "caregiver")}
+            </span>{" "}
+            and{" "}
+            <span className="font-medium text-foreground">
+              {countLabel(props.patients, "patient")}
+            </span>,
+            and every patient&rsquo;s dose history goes with it. This cannot be
+            undone.
+          </>
+        ) : props.role === "patient" ? (
+          <>
+            Your sign-in and profile are deleted. Your patient record and dose
+            history stay with the household, and the owner can link a new
+            account with a fresh code. This cannot be undone.
+          </>
+        ) : (
+          <>
+            Your sign-in and profile are deleted. The households you help keep
+            their patients and dose history, including the doses you logged.
+            This cannot be undone.
+          </>
+        )
+      }
+      confirmLabel="Delete account"
+      requireText={props.role === "owner" ? props.householdName : "DELETE"}
+      onConfirm={async () => {
+        const result = await deleteAccountAction()
+        if (!result.ok) return result
+        // The server session is already gone; a full load drops the old shell.
+        window.location.assign("/login")
+        return result
+      }}
+    />
   )
 }
 

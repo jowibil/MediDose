@@ -5,7 +5,8 @@ import { redirect } from "next/navigation"
 
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { getSiteUrl } from "@/lib/site-url"
-import type { ActionResult } from "@/lib/action-result"
+import { requireSession } from "@/lib/auth"
+import { fail, mapDbError, ok, type ActionResult } from "@/lib/action-result"
 import { mapAuthError } from "@/lib/auth-errors"
 import type { AuthResult } from "@/lib/form-results"
 import { validateDisplayName } from "@/lib/validation"
@@ -223,6 +224,24 @@ export async function resetPasswordAction(input: {
   }
 
   return { ok: true, data: { message: "Password updated. You can sign in now." } }
+}
+
+/**
+ * Deletes the signed-in account. The auth row is the account, so removing it
+ * cascades the profile and every membership; an owner's household is removed
+ * first, because the RPC refuses to strand other members. The session is
+ * cleared locally — there is no one left for the auth server to sign out.
+ */
+export async function deleteAccountAction(): Promise<ActionResult> {
+  const { context, error: authError } = await requireSession()
+  if (!context) return fail(authError)
+
+  const supabase = await createSupabaseServerClient()
+  const { error } = await supabase.rpc("delete_own_account")
+  if (error) return fail(mapDbError(error))
+
+  await supabase.auth.signOut({ scope: "local" })
+  return ok(null)
 }
 
 export async function signOutAction(): Promise<void> {

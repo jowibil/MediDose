@@ -19,11 +19,14 @@ const HISTORY = { href: "/history", label: "History", icon: History }
 const SUMMARIES = { href: "/summaries", label: "Summaries", icon: FileClock }
 const SETTINGS = { href: "/settings", label: "Settings", icon: Settings }
 
-/** A patient has no cabinet to manage and no settings to change. */
+/**
+ * A patient has no cabinet to manage; the only settings they own are their
+ * display name and deleting the account, which is why Settings is in their nav.
+ */
 const LINKS_BY_ROLE = {
   owner: [TODAY, MEDICINES, HISTORY, SUMMARIES, SETTINGS],
   caregiver: [TODAY, MEDICINES, HISTORY, SUMMARIES],
-  patient: [TODAY, HISTORY],
+  patient: [TODAY, HISTORY, SETTINGS],
 } as const
 
 export function NavLinks({ role }: { role: HouseholdRole }) {
