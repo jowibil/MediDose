@@ -52,16 +52,26 @@ export function addISODays(iso: string, days: number): string {
   return toISODate(addLocalDays(parseISODate(iso), days))
 }
 
-/** Today's local ISO date in a specific IANA timezone (falls back to UTC). */
-export function getTodayInTimeZone(timeZone: string = "UTC"): string {
-  const date = new Date()
+/**
+ * Calendar date of one instant in a specific IANA timezone. A medicine added at
+ * 00:47 in Manila is stored as 16:47 UTC the previous day, so slicing the ISO
+ * timestamp would start its schedule — and its first day — a day early.
+ * Returns null when the instant or the timezone cannot be read.
+ */
+export function dateInTimeZone(
+  isoTimestamp: string,
+  timeZone: string,
+): string | null {
+  const instant = new Date(isoTimestamp)
+  if (Number.isNaN(instant.getTime())) return null
+
   try {
     const parts = new Intl.DateTimeFormat("en-CA", {
       timeZone,
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
-    }).formatToParts(date)
+    }).formatToParts(instant)
     const values: Record<string, string> = {}
     for (const part of parts) {
       if (part.type !== "literal") values[part.type] = part.value
@@ -70,9 +80,15 @@ export function getTodayInTimeZone(timeZone: string = "UTC"): string {
       return `${values.year}-${values.month}-${values.day}`
     }
   } catch {
-    // Invalid IANA name: fall through to UTC.
+    // Invalid IANA name: the caller decides the fallback.
   }
-  return toISODate(date)
+  return null
+}
+
+/** Today's local ISO date in a specific IANA timezone (falls back to UTC). */
+export function getTodayInTimeZone(timeZone: string = "UTC"): string {
+  const now = new Date()
+  return dateInTimeZone(now.toISOString(), timeZone) ?? toISODate(now)
 }
 
 /** The browser/server local calendar date. */

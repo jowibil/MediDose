@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server"
+import { getTimeZone } from "@/lib/timezone"
 import { toMedicine, toPatient } from "@/lib/mappers"
 import type { Medicine, Patient } from "@/types/medicine"
 import type { PharmacyMedicine } from "@/lib/pharmacy-list"
@@ -19,13 +20,14 @@ export async function getMedicines(
   patientId: string,
   includeArchived = false,
 ): Promise<Medicine[]> {
+  const timeZone = await getTimeZone()
   const supabase = await createSupabaseServerClient()
   const base = supabase.from("medicines").select("*").eq("patient_id", patientId)
 
   const { data } = await (includeArchived ? base : base.is("archived_at", null))
     .order("name", { ascending: true })
 
-  return (data ?? []).map((row) => toMedicine(row))
+  return (data ?? []).map((row) => toMedicine(row, timeZone))
 }
 
 /**
@@ -37,6 +39,7 @@ export async function getMedicines(
 export async function getHouseholdMedicines(
   householdId: string,
 ): Promise<PharmacyMedicine[]> {
+  const timeZone = await getTimeZone()
   const supabase = await createSupabaseServerClient()
   const { data } = await supabase
     .from("medicines")
@@ -47,7 +50,7 @@ export async function getHouseholdMedicines(
     .order("name", { ascending: true })
 
   return (data ?? []).map((row) => ({
-    ...toMedicine(row),
+    ...toMedicine(row, timeZone),
     patientName: row.patients.name,
   }))
 }
@@ -60,18 +63,20 @@ export function getMedicinesIncludingArchived(
 }
 
 export async function getMedicineById(id: string): Promise<Medicine | null> {
+  const timeZone = await getTimeZone()
   const supabase = await createSupabaseServerClient()
   const { data } = await supabase
     .from("medicines")
     .select("*")
     .eq("id", id)
     .maybeSingle()
-  return data ? toMedicine(data) : null
+  return data ? toMedicine(data, timeZone) : null
 }
 
 export async function getArchivedMedicines(
   householdId: string,
 ): Promise<Medicine[]> {
+  const timeZone = await getTimeZone()
   const supabase = await createSupabaseServerClient()
   const { data } = await supabase
     .from("medicines")
@@ -79,7 +84,7 @@ export async function getArchivedMedicines(
     .eq("patients.household_id", householdId)
     .not("archived_at", "is", null)
     .order("archived_at", { ascending: false })
-  return (data ?? []).map((row) => toMedicine(row))
+  return (data ?? []).map((row) => toMedicine(row, timeZone))
 }
 
 export async function getArchivedPatients(

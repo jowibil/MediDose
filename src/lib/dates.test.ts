@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   addISODays,
   addLocalDays,
+  dateInTimeZone,
   daysUntil,
   formatDateLabel,
   formatDaysRemaining,
@@ -68,5 +69,16 @@ describe("ISO date helpers", () => {
 
   it("falls back to a valid date for an invalid timezone", () => {
     expect(getTodayInTimeZone("Not/AZone")).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
+
+  it("reads an instant's calendar date in the household timezone", () => {
+    // 16:47 UTC on Nov 29 is already 00:47 on Nov 30 in Manila — the case that
+    // used to start a new medicine's schedule a day early.
+    expect(dateInTimeZone("2026-11-29T16:47:57.806Z", "Asia/Manila")).toBe(
+      "2026-11-30",
+    )
+    expect(dateInTimeZone("2026-11-29T16:47:57.806Z", "UTC")).toBe("2026-11-29")
+    expect(dateInTimeZone("not-a-date", "UTC")).toBeNull()
+    expect(dateInTimeZone("2026-11-29T16:47:57.806Z", "Not/AZone")).toBeNull()
   })
 })

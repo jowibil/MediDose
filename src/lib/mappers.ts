@@ -7,7 +7,7 @@ import type {
   SkipReason,
 } from "@/types/medicine"
 import type { Tables } from "@/types/database.types"
-import { normalizeTime } from "@/lib/dates"
+import { dateInTimeZone, normalizeTime } from "@/lib/dates"
 
 // Column-level grants on public.patients exclude user_id and link_code, so the
 // row handed in is whatever the query selected, never the whole table.
@@ -26,7 +26,16 @@ export function toPatient(
   }
 }
 
-export function toMedicine(row: Tables<"medicines">): Medicine {
+/**
+ * `timeZone` is the viewer's household timezone. `created_at` is an instant, so
+ * the schedule's first day must be its calendar date there; slicing the UTC
+ * timestamp started the medicine a day early for anyone east of UTC who added
+ * it soon after local midnight.
+ */
+export function toMedicine(
+  row: Tables<"medicines">,
+  timeZone: string = "UTC",
+): Medicine {
   return {
     id: row.id,
     patientId: row.patient_id,
@@ -44,8 +53,12 @@ export function toMedicine(row: Tables<"medicines">): Medicine {
     scheduleTimes: (row.schedule_times ?? []).map((time) => normalizeTime(time)),
     treatmentEndDate: row.treatment_end_date,
     archivedAt: row.archived_at,
-    archivedDate: row.archived_at ? row.archived_at.slice(0, 10) : null,
-    createdDate: row.created_at.slice(0, 10),
+    archivedDate: row.archived_at
+      ? (dateInTimeZone(row.archived_at, timeZone) ??
+        row.archived_at.slice(0, 10))
+      : null,
+    createdDate:
+      dateInTimeZone(row.created_at, timeZone) ?? row.created_at.slice(0, 10),
     createdAt: row.created_at,
   }
 }
