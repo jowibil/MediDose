@@ -35,12 +35,18 @@ function LegacyStockBadge({ medicine }: { medicine: Medicine }) {
   return <Badge variant="safe">In stock</Badge>
 }
 
-function formatMovementTime(iso: string): string {
+/**
+ * Movement timestamps are stored in UTC. Formatting without an explicit zone
+ * uses the server's zone, which is UTC on Vercel, so the household's clock is
+ * passed in instead.
+ */
+function formatMovementTime(iso: string, timeZone: string): string {
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    timeZone,
   }).format(new Date(iso))
 }
 
@@ -50,12 +56,14 @@ export function InventoryTab({
   now,
   todayIso,
   movements,
+  timeZone,
 }: {
   medicines: Medicine[]
   role: "owner" | "caregiver"
   now: Date
   todayIso: string
   movements: StockMovement[]
+  timeZone: string
 }) {
   if (medicines.length === 0) {
     return (
@@ -275,7 +283,7 @@ export function InventoryTab({
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="text-xs text-muted-foreground">
-                      {formatMovementTime(movement.createdAt)}
+                      {formatMovementTime(movement.createdAt, timeZone)}
                     </span>
                     <span
                       className={

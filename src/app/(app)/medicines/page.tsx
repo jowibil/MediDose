@@ -98,6 +98,7 @@ export default async function MedicinesPage({
             now={now}
             todayIso={todayIso}
             movements={movements}
+            timeZone={timeZone}
           />
         ) : null}
 
