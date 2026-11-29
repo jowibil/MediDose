@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { HeartHandshake, ShieldAlert } from "lucide-react"
 
 import { getSessionContext, ownerHouseholdId } from "@/lib/auth"
+import { getTimeZone } from "@/lib/timezone"
 import {
   getArchivedMedicines,
   getArchivedPatients,
@@ -37,12 +38,17 @@ import {
 
 export const metadata = { title: "Settings" }
 
-function formatJoined(iso: string): string {
+/**
+ * The join instant is stored in UTC; the calendar date belongs to the
+ * household. Formatting it in UTC showed a caregiver who joined at 01:00 in
+ * Manila as having joined the day before.
+ */
+function formatJoined(iso: string, timeZone: string): string {
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
-    timeZone: "UTC",
+    timeZone,
   }).format(new Date(iso))
 }
 
@@ -187,14 +193,21 @@ export default async function SettingsPage() {
     (group) => group.householdId === householdId,
   )
 
-  const [inviteCode, caregivers, patients, archivedPatients, archivedMedicines] =
-    await Promise.all([
-      getInviteCode(householdId),
-      getCaregivers(householdId),
-      getPatients(householdId),
-      getArchivedPatients(householdId),
-      getArchivedMedicines(householdId),
-    ])
+  const [
+    inviteCode,
+    caregivers,
+    patients,
+    archivedPatients,
+    archivedMedicines,
+    timeZone,
+  ] = await Promise.all([
+    getInviteCode(householdId),
+    getCaregivers(householdId),
+    getPatients(householdId),
+    getArchivedPatients(householdId),
+    getArchivedMedicines(householdId),
+    getTimeZone(),
+  ])
 
   const activePatients = patients.filter((patient) => !patient.archivedAt)
   const medicineLists = await Promise.all(
@@ -293,7 +306,7 @@ export default async function SettingsPage() {
                       {caregiver.displayName}
                     </p>
                     <p className="text-xs tabular-nums text-muted-foreground">
-                      Joined {formatJoined(caregiver.joinedAt)}
+                      Joined {formatJoined(caregiver.joinedAt, timeZone)}
                     </p>
                   </div>
                   <CaregiverRemoveButton

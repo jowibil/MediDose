@@ -6,11 +6,18 @@
  */
 export class AiError extends Error {
   readonly kind: "unconfigured" | "request" | "response"
+  /** HTTP status when the provider answered; null for a transport failure. */
+  readonly status: number | null
 
-  constructor(message: string, kind: "unconfigured" | "request" | "response") {
+  constructor(
+    message: string,
+    kind: "unconfigured" | "request" | "response",
+    status: number | null = null,
+  ) {
     super(message)
     this.name = "AiError"
     this.kind = kind
+    this.status = status
   }
 }
 
@@ -42,27 +49,46 @@ function modelName(): string {
   return process.env.AI_MODEL?.trim() || "gpt-4o-mini"
 }
 
-async function chat({
+/**
+ * The provider says "busy, ask again" with these, and "your request is wrong"
+ * with everything else. Only the former is worth a second attempt.
+ */
+const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504])
+const RETRY_DELAY_MS = 800
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+/** The host, for the log line. Never the key, never the full URL. */
+function hostOf(base: string): string {
+  try {
+    return new URL(base).host
+  } catch {
+    return base
+  }
+}
+
+/** One attempt. Throws AiError; knows nothing about retrying. */
+async function requestCompletion({
+  base,
+  apiKey,
+  model,
   system,
   user,
-  history = [],
+  history,
   json,
   timeoutMs,
 }: {
+  base: string
+  apiKey: string
+  model: string
   system: string
   user: string
-  history?: ChatTurn[]
+  history: ChatTurn[]
   json: boolean
   timeoutMs: number
-}): Promise<{ content: string; model: string }> {
-  const apiKey = process.env.AI_API_KEY?.trim()
-  if (!apiKey) throw new AiError(AI_NOT_CONFIGURED, "unconfigured")
-
-  const base = (
-    process.env.AI_API_BASE?.trim() || "https://api.openai.com/v1"
-  ).replace(/\/+$/, "")
-  const model = modelName()
-
+}): Promise<string> {
   let response: Response
   try {
     response = await fetch(`${base}/chat/completions`, {
@@ -88,9 +114,19 @@ async function chat({
   }
 
   if (!response.ok) {
+    // The provider's own sentence ("the model is overloaded", "quota exceeded")
+    // is what turns a 5xx into something actionable. It goes to the server log
+    // with the host and model, never to a person and never with the key.
+    let detail = ""
+    try {
+      detail = (await response.text()).slice(0, 240).replace(/\s+/g, " ").trim()
+    } catch {
+      // Unreadable body still leaves the status.
+    }
     throw new AiError(
-      `The AI service rejected the request (${response.status}).`,
+      `The AI service rejected the request (${response.status}) at ${hostOf(base)} using ${model}${detail ? `: ${detail}` : "."}`,
       "request",
+      response.status,
     )
   }
 
@@ -106,7 +142,56 @@ async function chat({
     throw new AiError("The AI service returned an empty answer.", "response")
   }
 
-  return { content, model }
+  return content
+}
+
+async function chat({
+  system,
+  user,
+  history = [],
+  json,
+  timeoutMs,
+}: {
+  system: string
+  user: string
+  history?: ChatTurn[]
+  json: boolean
+  timeoutMs: number
+}): Promise<{ content: string; model: string }> {
+  const apiKey = process.env.AI_API_KEY?.trim()
+  if (!apiKey) throw new AiError(AI_NOT_CONFIGURED, "unconfigured")
+
+  const base = (
+    process.env.AI_API_BASE?.trim() || "https://api.openai.com/v1"
+  ).replace(/\/+$/, "")
+  const model = modelName()
+
+  // A provider "busy" answer used to reach the person as "the AI helper is not
+  // available", with nothing anywhere saying which status caused it. One short
+  // retry rides out a momentary 503; a failure that survives it is reported with
+  // the status and the provider's own words in the log.
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const content = await requestCompletion({
+        base,
+        apiKey,
+        model,
+        system,
+        user,
+        history,
+        json,
+        timeoutMs,
+      })
+      return { content, model }
+    } catch (error) {
+      const retryable =
+        error instanceof AiError &&
+        error.kind === "request" &&
+        (error.status === null || RETRYABLE_STATUSES.has(error.status))
+      if (!retryable || attempt > 0) throw error
+      await sleep(RETRY_DELAY_MS)
+    }
+  }
 }
 
 export interface JsonCompletion {

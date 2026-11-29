@@ -14,6 +14,9 @@ import { WeeklySummaryCard } from "@/components/summaries/weekly-summary-card"
 
 export const metadata = { title: "Weekly summaries" }
 
+/** The provider call is the slow part of this route's actions. */
+export const maxDuration = 60
+
 /** How many weeks the page offers, including the current one. */
 const WEEKS_SHOWN = 8
 

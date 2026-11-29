@@ -27,6 +27,9 @@ import {
   isAiConfigured,
 } from "@/lib/ai/client"
 
+/** The provider call is the slow part; the default budget cuts it off. */
+export const maxDuration = 60
+
 /** Answers are personal; never let a proxy or browser cache one. */
 function fail(error: string, status: number) {
   return NextResponse.json(
