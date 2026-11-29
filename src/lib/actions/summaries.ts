@@ -215,7 +215,15 @@ export async function generateWeeklySummaryAction(input: {
     },
   })
 
-  if (error) return fail(mapDbError(error))
+  if (error) {
+    // The only guard this RPC can trip is the calendar one. The shared copy for
+    // OUT_OF_WINDOW talks about a medicine's treatment window, which sends
+    // people looking at dates that have nothing to do with the week.
+    if ((error.message ?? "").includes("OUT_OF_WINDOW")) {
+      return fail("That week is too far ahead to summarize yet.")
+    }
+    return fail(mapDbError(error))
+  }
 
   revalidatePath("/summaries")
   revalidatePath("/dashboard")
