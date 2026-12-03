@@ -12,7 +12,7 @@ export default function AuthLayout({
     <div className="relative flex min-h-[100dvh] flex-col bg-[radial-gradient(120%_70%_at_50%_-10%,var(--sage-soft),transparent_65%)]">
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-7 px-4 py-10">
         <Link
-          href="/login"
+          href="/"
           className="flex items-center gap-3 self-start rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
         >
           <Image
