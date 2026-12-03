@@ -22,6 +22,13 @@ function isPublicPath(pathname: string): boolean {
 
 /** Refreshes the Supabase session and redirects unauthenticated users. */
 export async function updateSession(request: NextRequest) {
+  const { pathname, search } = request.nextUrl
+  // These public pages do not use the session. Keep them available even if
+  // the auth service is slow or the visitor has an expired session cookie.
+  if (pathname === "/" || pathname === "/legal") {
+    return NextResponse.next()
+  }
+
   let response = NextResponse.next({ request })
 
   const supabase = createServerClient(getSupabaseUrl(), getSupabaseAnonKey(), {
@@ -44,8 +51,6 @@ export async function updateSession(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-
-  const { pathname, search } = request.nextUrl
 
   if (!user && !isPublicPath(pathname)) {
     const url = request.nextUrl.clone()

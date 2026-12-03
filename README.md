@@ -179,6 +179,24 @@ never uses them, but the dashboard still shows them when the hook is off.
 Local `npm run db:start` keeps using Inbucket unless you enable the hook in
 `supabase/config.jsonc`.
 
+## Landing page contact form
+
+The form at `/` uses the SMTP settings above to email MediDose support. Before
+publishing it, apply the contact rate-limit migration and create a Supabase Vault
+secret named `contact_rate_limit_secret`. Set the same value in the server-only
+`CONTACT_RATE_LIMIT_SECRET` environment variable. Generate a unique value with
+`node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` and
+enter it directly in Vault and the deployment environment; do not commit it or
+paste it into chat. Vault and the migration need to be set up in each database
+that serves the form. Deployments sharing a database share its quota.
+
+The shared rolling quota is five attempts per IP per hour, two per email address
+per 24 hours, and 40 total per 24 hours. Outside Vercel, or if its trusted IP header
+is unavailable, requests share one IP bucket. The limiter keeps keyed hashes, not
+raw email addresses or IPs, and removes expired rows on the next check. Attempts
+count even when SMTP fails. If the limiter is missing or unavailable, the form
+won’t send; visitors can still use the direct support email link.
+
 ## Scripts
 
 | Command | Purpose |

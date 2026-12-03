@@ -64,12 +64,20 @@ export function describeSendFailure(error: unknown): {
 export async function sendRenderedEmail(
   email: RenderedEmail,
   config: SmtpConfig,
+  options?: { bounded: boolean },
 ): Promise<void> {
   const transport = nodemailer.createTransport({
     host: config.host,
     port: config.port,
     secure: config.secure,
     auth: { user: config.user, pass: config.password },
+    ...(options?.bounded && {
+      requireTLS: !config.secure,
+      connectionTimeout: 5_000,
+      greetingTimeout: 5_000,
+      socketTimeout: 10_000,
+      dnsTimeout: 5_000,
+    }),
   })
 
   try {
